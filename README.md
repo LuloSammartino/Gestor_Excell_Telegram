@@ -39,7 +39,8 @@ El bot responde solo al usuario configurado en un chat privado. Dejá PowerShell
 ## Uso
 
 - `/compra PAMP 10 1,90 USD`
-- `/venta PAMP 4 2,30 USD`
+- `/venta PAMP 4 2,30 USD 20/11/2026`
+- Podés agregar la fecha al final de una compra o venta en formato `DD/MM/AAAA`, incluso si omitís la moneda. Si omitís la fecha, se usa la del mensaje de Telegram en horario argentino.
 - Si omitís la moneda, el bot usa USD. También admite ARS y punto decimal.
 - Enviá una foto o un PDF con una sola operación. Revisá la fecha, el instrumento, la cantidad, el precio unitario y la moneda antes de enviar `/confirmar`. Usá `/cancelar` para descartarla. Si reiniciás el bot, reenviá el comprobante para generar otra vista previa.
 - La lectura envía el comprobante a la API de OpenAI y requiere su clave. Los comandos manuales funcionan sin esa clave.

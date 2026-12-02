@@ -14,7 +14,7 @@ from sheets import Sheets, SheetsError
 
 ARGENTINA = timezone(timedelta(hours=-3))
 LIMIT = 20_000_000
-HELP = "Ejemplos:\n/compra PAMP 10 1,90 USD\n/venta PAMP 4 2,30 USD\nTambién podés mandar una foto o un PDF."
+HELP = "Ejemplos:\n/compra PAMP 10 1,90 USD\n/venta PAMP 4 2,30 USD 20/11/2026\nTambién podés mandar una foto o un PDF."
 
 
 def operation(side, ticker, quantity, price, currency="USD"):
@@ -87,10 +87,18 @@ def handle(message, update_id, telegram, token, pending, sheets):
     command, *arguments = message.get("text", "").split() or [""]
     command = command.lower().split("@", 1)[0]
     if command in ("/compra", "/venta"):
-        if len(arguments) not in (3, 4):
+        if len(arguments) not in (3, 4, 5):
             return HELP
-        trade = operation(command[1:], *arguments)
         day = datetime.fromtimestamp(message["date"], ARGENTINA).date()
+        if len(arguments) == 5 or (len(arguments) == 4 and "/" in arguments[-1]):
+            raw_date = arguments.pop()
+            try:
+                if not re.fullmatch(r"[0-9]{2}/[0-9]{2}/[0-9]{4}", raw_date):
+                    raise ValueError
+                day = datetime.strptime(raw_date, "%d/%m/%Y").date()
+            except ValueError:
+                return "Fecha inválida. Usá DD/MM/AAAA, por ejemplo 20/11/2026."
+        trade = operation(command[1:], *arguments)
         sheets.record(update_id, day, trade)
         return f"Guardado. {describe(trade)}."
     if command == "/confirmar":
@@ -119,7 +127,12 @@ def handle(message, update_id, telegram, token, pending, sheets):
         return "El archivo supera 20 MB."
     info = telegram("getFile", file_id=attachment["file_id"])
     data = request(f"https://api.telegram.org/file/bot{token}/{info['file_path']}", limit=LIMIT)
-    day, trade = extract(data, mime, api_key)
+    try:
+        day, trade = extract(data, mime, api_key)
+    except HTTPError as error:
+        if error.code == 401:
+            return "OpenAI rechazó la clave. Actualizá OPENAI_API_KEY y reiniciá el bot. También podés usar /compra o /venta."
+        raise
     pending[:] = [update_id, day, trade]
     return f"{day.isoformat()} · {describe(trade)}\n\nSi está bien, enviá /confirmar."
 
