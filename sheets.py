@@ -115,7 +115,7 @@ class Sheets:
         rows = self.request("GET", f"/values/{TAB}!H4:L", params={
             "valueRenderOption": "UNFORMATTED_VALUE",
         }).get("values", [])
-        if not rows or rows[0] != ["INSTRUMENTO", "CANTIDAD", "TOTAL USD", "C/U USD", "MAX COMPRA"]:
+        if not rows or rows[0] != ["INSTRUMENTO", "CANTIDAD", "TOTAL USD", "PROM. COMPRA", "MAX COMPRA"]:
             raise SheetsError("Los encabezados del balance de Hoja1 cambiaron. Revisá H4:L4.")
 
         matches = [(index, values) for index, values in enumerate(rows[1:], 4)
